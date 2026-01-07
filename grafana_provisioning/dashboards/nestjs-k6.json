@@ -1,0 +1,71 @@
+{
+  "title": "NestJS Stress & Logs",
+  "uid": "nestjs-k6-monitor",
+  "tags": ["k6", "nestjs", "logs"],
+  "timezone": "browser",
+  "panels": [
+    {
+      "title": "Stress Test: Active Users (VUs)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "datasource": "Prometheus",
+          "expr": "k6_vus",
+          "legendFormat": "Virtual Users"
+        }
+      ]
+    },
+    {
+      "title": "Stress Test: Requests Per Second",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "datasource": "Prometheus",
+          "expr": "rate(k6_http_reqs_total[1m])",
+          "legendFormat": "Req/Sec"
+        }
+      ]
+    },
+    {
+      "title": "NestJS Application Logs (Live)",
+      "type": "logs",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "datasource": "Loki",
+          "expr": "{job=\"nestjs\"}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true
+      }
+    },
+    {
+      "title": "Errors Detected",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 18 },
+      "targets": [
+        {
+          "datasource": "Loki",
+          "expr": "count_over_time({job=\"nestjs\"} |= \"error\" [1m])",
+          "legendFormat": "Error Count"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area"
+      },
+      "thresholds": {
+        "steps": [
+          { "color": "green", "value": null },
+          { "color": "red", "value": 1 }
+        ]
+      }
+    }
+  ]
+}

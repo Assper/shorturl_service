@@ -1,0 +1,40 @@
+/********************************************
+ * LOGGING PIPELINE (Loki) - Unchanged
+ ********************************************/
+local.file_match "app_logs" {
+  path_targets = [{
+    "__path__" = "/var/log/app/*.log",
+    "job"      = "nestjs",
+  }]
+}
+
+loki.source.file "read_logs" {
+  targets    = local.file_match.app_logs.targets
+  forward_to = [loki.write.send_to_loki.receiver]
+}
+
+loki.write "send_to_loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+/********************************************
+ * METRICS PIPELINE (Prometheus) - UPDATED
+ ********************************************/
+
+// 1. Listen for HTTP Remote Write from k6 (replacing StatsD)
+prometheus.receive_http "k6_receiver" {
+  http {
+    listen_address = "0.0.0.0"
+    listen_port = 9999
+  }
+  forward_to = [prometheus.remote_write.send_to_prom.receiver]
+}
+
+// 2. Push to Prometheus
+prometheus.remote_write "send_to_prom" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}
